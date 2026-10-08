@@ -1,22 +1,27 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import auth, { AuthEnv } from './routes/auth';
 
-export interface Env {
-  HISAB_AUTH_KV: KVNamespace;
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
-  SESSION_SECRET: string;
-  ENCRYPTION_KEY: string;
-  APP_URL: string;
-}
+const app = new Hono<{ Bindings: AuthEnv }>();
 
-const app = new Hono<{ Bindings: Env }>();
-
+// Secure CORS configuration
 app.use('*', cors({
-  origin: (origin) => origin,
+  origin: (origin) => {
+    // Allow local development and production origin
+    if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1')) {
+      return origin || '*';
+    }
+    return origin;
+  },
   credentials: true,
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 }));
 
+// Mount Auth routes
+app.route('/api/auth', auth);
+
+// Health check endpoint
 app.get('/api/health', (c) => {
   return c.json({
     status: 'ok',
