@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light Theme */
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --fg-default: #0F172A;
+  --fg-muted: #64748B;
+  --fg-subtle: #94A3B8;
+
+  /* Primary Brand (Indigo) */
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --primary-subtle: #EEF2FF;
+  --primary-fg: #FFFFFF;
+
+  /* Semantic Feedback */
+  --success: #10B981;
+  --success-subtle: #ECFDF5;
+  --success-fg: #FFFFFF;
+
+  --warning: #F59E0B;
+  --warning-subtle: #FFFBEB;
+  --warning-fg: #FFFFFF;
+
+  --danger: #EF4444;
+  --danger-subtle: #FEF2F2;
+  --danger-fg: #FFFFFF;
+
+  --info: #3B82F6;
+  --info-subtle: #EFF6FF;
+  --info-fg: #FFFFFF;
+}
+
+.dark,
+[data-theme='dark'] {
+  /* Dedicated Dark Theme (Deep Charcoal / Slate) */
+  --bg-app: #0B0F19;
+  --bg-surface: #111827;
+  --bg-subtle: #1E293B;
+  --border-subtle: #1F2937;
+  --border-strong: #374151;
+  --fg-default: #F9FAFB;
+  --fg-muted: #9CA3AF;
+  --fg-subtle: #6B7280;
+
+  /* Primary Brand (Indigo Glow) */
+  --primary: #6366F1;
+  --primary-hover: #818CF8;
+  --primary-subtle: #1E1B4B;
+  --primary-fg: #FFFFFF;
+
+  /* Semantic Feedback */
+  --success: #34D399;
+  --success-subtle: #064E3B;
+  --success-fg: #FFFFFF;
+
+  --warning: #FBBF24;
+  --warning-subtle: #78350F;
+  --warning-fg: #FFFFFF;
+
+  --danger: #F87171;
+  --danger-subtle: #7F1D1D;
+  --danger-fg: #FFFFFF;
+
+  --info: #60A5FA;
+  --info-subtle: #1E3A8A;
+  --info-fg: #FFFFFF;
+}
+
+/* Custom Base Tweaks */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--fg-default);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+}
+
+/* Tabular numbers for financial amounts and dates */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+}

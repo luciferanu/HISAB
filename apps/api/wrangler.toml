@@ -1,0 +1,11 @@
+name = "hisab-api"
+main = "src/index.ts"
+compatibility_date = "2024-11-12"
+compatibility_flags = ["nodejs_compat"]
+
+# KV Namespace binding for encrypted OAuth tokens and auth sessions
+# Zero user expenses or records are stored here
+[[kv_namespaces]]
+binding = "HISAB_AUTH_KV"
+id = "HISAB_AUTH_KV_DEV_ID"
+preview_id = "HISAB_AUTH_KV_PREVIEW_ID"
