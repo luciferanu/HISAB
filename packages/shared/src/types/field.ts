@@ -27,6 +27,7 @@ export interface ProjectField {
   order: number;               // Sequential order (0, 1, 2...)
   isPrimaryAmount?: boolean;   // Target for sum / stats
   isPrimaryTitle?: boolean;    // Target for record title
+  isVisible?: boolean;         // Column visibility flag
   isArchived?: boolean;        // Soft delete flag
   description?: string;
 }
