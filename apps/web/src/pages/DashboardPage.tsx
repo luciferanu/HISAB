@@ -11,10 +11,10 @@ import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { useToast } from '../components/ui/Toast';
+import { ProjectCreationWizard } from '../components/wizard/ProjectCreationWizard';
 import { Project, ProjectTemplate } from '@hisab/shared';
 import {
   LogOut,
-  Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
@@ -37,15 +37,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
     sortBy,
     setSortBy,
     totalPortfolioSpend,
+    addProject,
   } = useProjects();
 
   const [mobileTab, setMobileTab] = useState<'home' | 'projects' | 'settings'>('home');
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
-  const [selectedTemplateForCreation, setSelectedTemplateForCreation] = useState<ProjectTemplate | null>(null);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [wizardTemplate, setWizardTemplate] = useState<ProjectTemplate | null>(null);
   const [selectedProjectForView, setSelectedProjectForView] = useState<Project | null>(null);
 
   const handleSelectTemplate = (template: ProjectTemplate) => {
-    setSelectedTemplateForCreation(template);
+    setWizardTemplate(template);
+    setIsWizardOpen(true);
+  };
+
+  const handleCreateNewProject = () => {
+    setWizardTemplate(null);
+    setIsWizardOpen(true);
+  };
+
+  const handleProjectCreated = (newProject: Project) => {
+    addProject(newProject);
+    toast.success(
+      'Project Created',
+      `"${newProject.name}" is set up with ${newProject.fields.length} dynamic columns!`
+    );
   };
 
   const handleOpenProject = (project: Project) => {
@@ -150,14 +166,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
           userName={user?.name}
           totalSpend={totalPortfolioSpend}
           projectCount={projects.length}
-          onCreateProject={() => setIsMobileSheetOpen(true)}
+          onCreateProject={handleCreateNewProject}
         />
 
         {/* 2. Category Templates Carousel / Grid */}
         <section className="bg-surface/50 border border-border/80 rounded-2xl p-4 sm:p-5 shadow-subtle space-y-3">
           <TemplateCatalog
             onSelectTemplate={handleSelectTemplate}
-            selectedTemplateId={selectedTemplateForCreation?.id}
+            selectedTemplateId={wizardTemplate?.id}
           />
         </section>
 
@@ -174,7 +190,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
             sortBy={sortBy}
             onSortChange={setSortBy}
             onSelectProject={handleOpenProject}
-            onCreateProject={() => setIsMobileSheetOpen(true)}
+            onCreateProject={handleCreateNewProject}
           />
         </section>
       </main>
@@ -266,60 +282,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
         </div>
       </Drawer>
 
-      {/* Template Preview / Setup Wizard Trigger Modal (Prepared for Phase 4) */}
-      <Modal
-        isOpen={!!selectedTemplateForCreation}
-        onClose={() => setSelectedTemplateForCreation(null)}
-        title={`Create ${selectedTemplateForCreation?.title} Project`}
-        description={selectedTemplateForCreation?.subtitle}
-        footer={
-          <>
-            <Button
-              variant="ghost"
-              onClick={() => setSelectedTemplateForCreation(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                const tpl = selectedTemplateForCreation;
-                setSelectedTemplateForCreation(null);
-                toast.success(
-                  `${tpl?.title} Selected`,
-                  `Template loaded with ${tpl?.defaultFields.length} default dynamic fields. Project creation wizard opens in Phase 4!`
-                );
-              }}
-            >
-              Set Up Project
-            </Button>
-          </>
-        }
-      >
-        {selectedTemplateForCreation && (
-          <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-surface-subtle border border-border space-y-2">
-              <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                <Sparkles className="w-4 h-4 text-primary" />
-                <span>Pre-configured Columns for this template</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {selectedTemplateForCreation.defaultFields.map((f, i) => (
-                  <span
-                    key={i}
-                    className="px-2 py-0.5 rounded-md bg-surface text-foreground border border-border font-medium"
-                  >
-                    {f.name} ({f.type})
-                  </span>
-                ))}
-              </div>
-            </div>
-            <p className="text-foreground-muted">
-              You can add custom fields, reorder columns, or mark fields as required during project setup.
-            </p>
-          </div>
-        )}
-      </Modal>
+      {/* Project Creation Wizard (Phase 4) */}
+      <ProjectCreationWizard
+        isOpen={isWizardOpen}
+        onClose={() => {
+          setIsWizardOpen(false);
+          setWizardTemplate(null);
+        }}
+        initialTemplate={wizardTemplate}
+        onProjectCreated={handleProjectCreated}
+      />
 
       {/* Project Quick View Modal */}
       <Modal
