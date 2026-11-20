@@ -12,10 +12,12 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { useToast } from '../components/ui/Toast';
 import { ProjectCreationWizard } from '../components/wizard/ProjectCreationWizard';
-import { Project, ProjectTemplate } from '@hisab/shared';
+import { CustomizeFieldsModal } from '../components/fields/CustomizeFieldsModal';
+import { Project, ProjectTemplate, ProjectField } from '@hisab/shared';
 import {
   LogOut,
   ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 
@@ -38,6 +40,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
     setSortBy,
     totalPortfolioSpend,
     addProject,
+    updateProjectFields,
   } = useProjects();
 
   const [mobileTab, setMobileTab] = useState<'home' | 'projects' | 'settings'>('home');
@@ -45,6 +48,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [wizardTemplate, setWizardTemplate] = useState<ProjectTemplate | null>(null);
   const [selectedProjectForView, setSelectedProjectForView] = useState<Project | null>(null);
+  const [isCustomizeFieldsOpen, setIsCustomizeFieldsOpen] = useState(false);
+  const [customizingProject, setCustomizingProject] = useState<Project | null>(null);
 
   const handleSelectTemplate = (template: ProjectTemplate) => {
     setWizardTemplate(template);
@@ -61,6 +66,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
     toast.success(
       'Project Created',
       `"${newProject.name}" is set up with ${newProject.fields.length} dynamic columns!`
+    );
+  };
+
+  const handleOpenCustomizeFields = (project: Project) => {
+    setCustomizingProject(project);
+    setIsCustomizeFieldsOpen(true);
+  };
+
+  const handleUpdateProjectFields = (updatedFields: ProjectField[]) => {
+    if (!customizingProject) return;
+    updateProjectFields(customizingProject.id, updatedFields);
+    const updatedProject = { ...customizingProject, fields: updatedFields };
+    setCustomizingProject(updatedProject);
+    if (selectedProjectForView?.id === customizingProject.id) {
+      setSelectedProjectForView(updatedProject);
+    }
+    toast.success(
+      'Columns Updated',
+      `"${customizingProject.name}" table now has ${updatedFields.filter((f) => !f.isArchived).length} columns`
     );
   };
 
@@ -299,14 +323,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
         onClose={() => setSelectedProjectForView(null)}
         title={selectedProjectForView?.name || 'Project Details'}
         description={`${selectedProjectForView?.category} • ${selectedProjectForView?.recordCount} records`}
+        maxWidth="md"
         footer={
-          <Button variant="primary" onClick={() => setSelectedProjectForView(null)}>
-            Close
-          </Button>
+          <div className="flex items-center justify-between w-full">
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+              onClick={() => {
+                if (selectedProjectForView) {
+                  const p = selectedProjectForView;
+                  setSelectedProjectForView(null);
+                  handleOpenCustomizeFields(p);
+                }
+              }}
+            >
+              Customize Columns ({selectedProjectForView?.fields?.filter((f) => !f.isArchived).length || 0})
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setSelectedProjectForView(null)}>
+              Close
+            </Button>
+          </div>
         }
       >
         {selectedProjectForView && (
-          <div className="space-y-4">
+          <div className="space-y-4 text-left">
             <div className="p-4 rounded-xl bg-surface-subtle border border-border flex items-center justify-between">
               <div>
                 <p className="text-[11px] uppercase font-semibold text-foreground-muted tracking-wider">
@@ -321,16 +362,55 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
               </Badge>
             </div>
 
-            <p className="text-xs text-foreground-muted leading-relaxed">
-              {selectedProjectForView.description || 'No description provided.'}
-            </p>
+            {selectedProjectForView.description && (
+              <p className="text-xs text-foreground-muted leading-relaxed">
+                {selectedProjectForView.description}
+              </p>
+            )}
 
-            <div className="p-3 rounded-xl border border-dashed border-border-strong text-center text-xs text-foreground-muted">
-              🚀 Full project record table and dynamic custom fields editor will be active in Phase 5 and Phase 6.
+            {/* Dynamic Table Columns Overview */}
+            <div className="p-3.5 rounded-xl bg-surface border border-border space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground">
+                  Active Table Columns
+                </span>
+                <span className="text-[11px] text-foreground-muted">
+                  {selectedProjectForView.fields.filter((f) => !f.isArchived).length} columns
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {selectedProjectForView.fields
+                  .filter((f) => !f.isArchived)
+                  .map((f) => (
+                    <span
+                      key={f.id}
+                      className="px-2 py-1 rounded-lg bg-surface-subtle text-foreground border border-border text-[11px] font-medium flex items-center gap-1.5"
+                    >
+                      <span>{f.name}</span>
+                      <span className="text-[9px] uppercase px-1 rounded bg-surface border border-border text-foreground-muted">
+                        {f.type}
+                      </span>
+                    </span>
+                  ))}
+              </div>
             </div>
           </div>
         )}
       </Modal>
+
+      {/* Customize Dynamic Fields Modal (Phase 5) */}
+      <CustomizeFieldsModal
+        isOpen={isCustomizeFieldsOpen}
+        onClose={() => {
+          setIsCustomizeFieldsOpen(false);
+          setCustomizingProject(null);
+        }}
+        projectName={customizingProject?.name || ''}
+        fields={customizingProject?.fields || []}
+        onUpdateFields={handleUpdateProjectFields}
+        currencySymbol={customizingProject?.currencySymbol}
+      />
     </div>
   );
 };
