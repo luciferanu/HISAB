@@ -21,9 +21,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           {/* Logo & Tagline */}
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg shadow-subtle tracking-tight">
-              H
-            </div>
+            <img
+              src="./logo.jpg"
+              alt="HISAB Logo"
+              className="w-9 h-9 rounded-xl object-cover border border-border shadow-subtle"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold tracking-tight text-base sm:text-lg">HISAB</span>
@@ -98,10 +100,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
 
               <div className="p-3.5 rounded-xl border border-border bg-surface/60 space-y-1">
                 <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-success" /> Your Google Drive
+                  <Shield className="w-3.5 h-3.5 text-success" /> Private &amp; Local-First
                 </p>
                 <p className="text-[11px] text-foreground-muted">
-                  Your data stays in your personal Google storage forever.
+                  Your data stays on your device, scoped to your account.
                 </p>
               </div>
 
@@ -153,7 +155,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
           </div>
 
           <div className="flex items-center gap-4 text-[11px]">
-            <span>Google OAuth 2.0 PKCE</span>
+            <span>Local-First Storage</span>
             <span>•</span>
             <span>AES-256-GCM Encrypted</span>
             <span>•</span>

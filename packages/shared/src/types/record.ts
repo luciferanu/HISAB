@@ -4,6 +4,7 @@ export interface ProjectRecord {
   createdAt: string;               // ISO 8601
   updatedAt: string;               // ISO 8601
   data: Record<string, any>;       // Keyed strictly by field.id
+  values?: Record<string, any>;     // Alias for data
 }
 
 export type FilterOperator =

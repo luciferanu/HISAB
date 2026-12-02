@@ -23,9 +23,10 @@ import { formatCurrency } from '@/lib/utils';
 
 export interface DashboardPageProps {
   onBackToLanding?: () => void;
+  onOpenProjectWorkspace?: (project: Project) => void;
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding, onOpenProjectWorkspace }) => {
   const { user, logout } = useAuth();
   const toast = useToast();
   const {
@@ -89,7 +90,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
   };
 
   const handleOpenProject = (project: Project) => {
-    setSelectedProjectForView(project);
+    if (onOpenProjectWorkspace) {
+      onOpenProjectWorkspace(project);
+    } else {
+      setSelectedProjectForView(project);
+    }
   };
 
   return (
@@ -100,9 +105,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onBackToLanding })
           {/* Logo & Navigation links */}
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg shadow-subtle tracking-tight">
-                H
-              </div>
+              <img
+                src="./logo.jpg"
+                alt="HISAB Logo"
+                className="w-9 h-9 rounded-xl object-cover border border-border shadow-subtle"
+              />
               <div>
                 <span className="font-bold tracking-tight text-base sm:text-lg">HISAB</span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-foreground-muted ml-2 hidden sm:inline">

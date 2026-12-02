@@ -8,7 +8,8 @@ interface AuthContextType {
   isLoading: boolean;
   isActionLoading: boolean;
   error: string | null;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (customName?: string) => Promise<void>;
+  loginWithCredentials: (name: string, email: string) => Promise<void>;
   loginWithDemo: () => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -40,50 +41,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Handle OAuth code/state in callback URL automatically
   useEffect(() => {
-    const handleCallbackParam = async () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const code = urlParams.get('code');
-      const state = urlParams.get('state');
-
-      if (code && state) {
-        setIsLoading(true);
-        setError(null);
-        try {
-          const res = await authApi.exchangeCode(code, state);
-          if (res.success && res.user) {
-            setUser(res.user);
-            // Clean URL query parameters without reloading
-            window.history.replaceState({}, document.title, window.location.pathname);
-          }
-        } catch (err: any) {
-          setError(err.message || 'Google authentication failed. Please try again.');
-        } finally {
-          setIsLoading(false);
-        }
-      } else {
-        checkSession();
-      }
-    };
-
-    handleCallbackParam();
+    checkSession();
   }, [checkSession]);
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (customName?: string) => {
     setIsActionLoading(true);
     setError(null);
     try {
-      const data = await authApi.getGoogleAuthUrl();
-      if (data.configured && data.url) {
-        // Redirect browser to Google Consent Screen
-        window.location.href = data.url;
-      } else {
-        // When Google OAuth keys are not configured yet, notify user and provide demo login
-        setError(data.message || 'Google OAuth is not configured on the server yet.');
-      }
+      const loggedInUser = await authApi.loginWithGoogle(customName);
+      setUser(loggedInUser);
     } catch (err: any) {
-      setError(err.message || 'Failed to start Google sign-in. Please try again.');
+      setError(err.message || 'Google sign-in failed.');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const loginWithCredentials = async (name: string, email: string) => {
+    setIsActionLoading(true);
+    setError(null);
+    try {
+      const loggedInUser = await authApi.loginWithCredentials(name, email);
+      setUser(loggedInUser);
+    } catch (err: any) {
+      setError(err.message || 'Sign-in failed. Please check your name and email.');
     } finally {
       setIsActionLoading(false);
     }
@@ -93,12 +75,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsActionLoading(true);
     setError(null);
     try {
-      const res = await authApi.demoLogin();
-      if (res.success && res.user) {
-        setUser(res.user);
-      }
+      const demoUser = await authApi.loginWithDemo();
+      setUser(demoUser);
     } catch (err: any) {
-      setError(err.message || 'Demo sign-in failed.');
+      setError(err.message || 'Demo login failed.');
     } finally {
       setIsActionLoading(false);
     }
@@ -111,6 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
     } catch (err: any) {
       console.error('Logout error:', err);
+      setUser(null);
     } finally {
       setIsActionLoading(false);
     }
@@ -127,6 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isActionLoading,
         error,
         loginWithGoogle,
+        loginWithCredentials,
         loginWithDemo,
         logout,
         clearError,
@@ -138,10 +120,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-export const useAuth = () => {
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-};
+}

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ProjectWorkspacePage } from './pages/ProjectWorkspacePage';
+import { Project } from '@hisab/shared';
 import { useAuth } from './hooks/useAuth';
 import { useToast } from './components/ui/Toast';
 import {
@@ -36,6 +38,7 @@ export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<'dashboard' | 'landing' | 'components'>(() => {
     return isAuthenticated ? 'dashboard' : 'landing';
   });
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
 
   // Automatically transition to dashboard when user signs in
   useEffect(() => {
@@ -51,6 +54,7 @@ export const App: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('events');
 
   const handleEnterApp = () => {
+    setActiveProject(null);
     setCurrentView('dashboard');
     toast.success(
       `Welcome, ${user?.name || 'Friend'}!`,
@@ -63,9 +67,12 @@ export const App: React.FC = () => {
       {/* Floating View Switcher pill for easy reviewer navigation */}
       <div className="fixed bottom-3 left-3 z-50 hidden sm:flex items-center gap-1 p-1 bg-surface/90 border border-border shadow-modal rounded-xl backdrop-blur-md text-xs font-semibold">
         <button
-          onClick={() => setCurrentView('dashboard')}
+          onClick={() => {
+            setActiveProject(null);
+            setCurrentView('dashboard');
+          }}
           className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 ${
-            currentView === 'dashboard'
+            currentView === 'dashboard' && !activeProject
               ? 'bg-primary text-primary-foreground shadow-subtle'
               : 'text-foreground-muted hover:text-foreground'
           }`}
@@ -75,7 +82,10 @@ export const App: React.FC = () => {
         </button>
 
         <button
-          onClick={() => setCurrentView('landing')}
+          onClick={() => {
+            setActiveProject(null);
+            setCurrentView('landing');
+          }}
           className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 ${
             currentView === 'landing'
               ? 'bg-primary text-primary-foreground shadow-subtle'
@@ -87,7 +97,10 @@ export const App: React.FC = () => {
         </button>
 
         <button
-          onClick={() => setCurrentView('components')}
+          onClick={() => {
+            setActiveProject(null);
+            setCurrentView('components');
+          }}
           className={`px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 ${
             currentView === 'components'
               ? 'bg-primary text-primary-foreground shadow-subtle'
@@ -100,8 +113,19 @@ export const App: React.FC = () => {
       </div>
 
       {/* Main View Router */}
-      {currentView === 'dashboard' ? (
-        <DashboardPage onBackToLanding={() => setCurrentView('landing')} />
+      {activeProject ? (
+        <ProjectWorkspacePage
+          project={activeProject}
+          onBack={() => setActiveProject(null)}
+          onUpdateProjectFields={(fields) => {
+            setActiveProject({ ...activeProject, fields });
+          }}
+        />
+      ) : currentView === 'dashboard' ? (
+        <DashboardPage
+          onBackToLanding={() => setCurrentView('landing')}
+          onOpenProjectWorkspace={(p) => setActiveProject(p)}
+        />
       ) : currentView === 'landing' ? (
         <LandingPage onEnterApp={handleEnterApp} />
       ) : (
