@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Project, ProjectField } from '@hisab/shared';
+import { appStorage, isDemoUser } from '@/lib/storage';
 
 // Initial realistic default projects from specification
 const INITIAL_PROJECTS: Project[] = [
@@ -109,17 +110,12 @@ export type ProjectSortOption = 'updated_desc' | 'spend_desc' | 'spend_asc' | 'n
 
 export function useProjects() {
   const [projects, setProjects] = useState<Project[]>(() => {
-    try {
-      const stored = localStorage.getItem('hisab_projects');
-      if (stored) {
-        const parsed: Project[] = JSON.parse(stored);
-        // Ensure default fields are present if loaded from older storage
-        if (parsed.length > 0 && parsed[0].fields && parsed[0].fields.length > 0) {
-          return parsed;
-        }
-      }
-    } catch {}
-    return INITIAL_PROJECTS;
+    const activeUser = appStorage.getActiveUser();
+    const stored = appStorage.getUserItem<Project[]>('projects', activeUser?.email);
+    if (stored && Array.isArray(stored)) {
+      return stored;
+    }
+    return isDemoUser(activeUser) ? INITIAL_PROJECTS : [];
   });
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -128,9 +124,8 @@ export function useProjects() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('hisab_projects', JSON.stringify(projects));
-    } catch {}
+    const activeUser = appStorage.getActiveUser();
+    appStorage.setUserItem('projects', projects, activeUser?.email);
   }, [projects]);
 
   // Extract unique categories for filter tabs

@@ -15,7 +15,7 @@ import { Badge } from '../components/ui/Badge';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { useToast } from '../components/ui/Toast';
 import { formatCurrency } from '@/lib/utils';
-import { exportProjectToExcel } from '../services/exportExcel';
+import { PreviewShareExcelModal } from '../components/project/PreviewShareExcelModal';
 import {
   ArrowLeft,
   Plus,
@@ -106,22 +106,10 @@ export const ProjectWorkspacePage: React.FC<ProjectWorkspacePageProps> = ({
 
   };
 
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
   const handleExportExcel = () => {
-    try {
-      exportProjectToExcel({
-        project,
-        records: filteredRecords,
-      });
-      toast.success(
-        'Export Complete',
-        `Exported ${filteredRecords.length} record(s) to Excel (.xlsx).`
-      );
-    } catch (err) {
-      toast.error(
-        'Export Failed',
-        err instanceof Error ? err.message : 'Could not generate Excel file.'
-      );
-    }
+    setIsExportModalOpen(true);
   };
 
   return (
@@ -482,6 +470,12 @@ export const ProjectWorkspacePage: React.FC<ProjectWorkspacePageProps> = ({
           </div>
         )}
       </Modal>
+      <PreviewShareExcelModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        project={project}
+        records={filteredRecords}
+      />
     </div>
   );
 };

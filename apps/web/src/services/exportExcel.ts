@@ -7,9 +7,12 @@ export interface ExportExcelOptions {
   filename?: string;
 }
 
-/**
- * Format a dynamic record value for Excel export
- */
+export interface ExcelPreviewData {
+  headers: string[];
+  rows: Record<string, string | number | boolean>[];
+  filename: string;
+}
+
 function formatCellValue(value: unknown, field: ProjectField): string | number | boolean {
   if (value === undefined || value === null || value === '') {
     return '';
@@ -32,13 +35,9 @@ function formatCellValue(value: unknown, field: ProjectField): string | number |
   }
 }
 
-/**
- * Export project records to an .xlsx workbook using dynamic field definitions as columns.
- */
-export function exportProjectToExcel({ project, records, filename }: ExportExcelOptions): void {
+export function buildExcelPreviewData({ project, records, filename }: ExportExcelOptions): ExcelPreviewData {
   const fields = [...project.fields].sort((a, b) => a.order - b.order);
 
-  // Build rows with dynamic field labels as column headers
   const rows = records.map((record, index) => {
     const data = record.data ?? record.values ?? {};
     const row: Record<string, string | number | boolean> = {
@@ -56,7 +55,6 @@ export function exportProjectToExcel({ project, records, filename }: ExportExcel
     return row;
   });
 
-  // Add a summary/totals row for currency & number fields if there are records
   if (records.length > 0) {
     const totalsRow: Record<string, string | number | boolean> = {
       '#': 'Total',
@@ -78,10 +76,18 @@ export function exportProjectToExcel({ project, records, filename }: ExportExcel
     rows.push(totalsRow);
   }
 
-  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const headers =
+    rows.length > 0 ? Object.keys(rows[0]) : ['#', ...fields.map((f) => f.name), 'Created At'];
 
-  // Auto-size columns based on header & content length
-  const headers = rows.length > 0 ? Object.keys(rows[0]) : ['#', ...fields.map((f) => f.name), 'Created At'];
+  const safeFileName =
+    filename ||
+    `${(project.name || 'hisab-export').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().split('T')[0]}.xlsx`;
+
+  return { headers, rows, filename: safeFileName };
+}
+
+function buildWorkbook(project: Project, headers: string[], rows: Record<string, string | number | boolean>[]) {
+  const worksheet = XLSX.utils.json_to_sheet(rows);
   worksheet['!cols'] = headers.map((header) => {
     const maxLen = Math.max(
       header.length,
@@ -93,10 +99,21 @@ export function exportProjectToExcel({ project, records, filename }: ExportExcel
   const workbook = XLSX.utils.book_new();
   const safeSheetName = (project.name || 'Records').replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Records';
   XLSX.utils.book_append_sheet(workbook, worksheet, safeSheetName);
+  return workbook;
+}
 
-  const safeFileName =
-    filename ||
-    `${(project.name || 'hisab-export').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().split('T')[0]}.xlsx`;
+export function buildExcelBlob(options: ExportExcelOptions): { blob: Blob; filename: string } {
+  const { headers, rows, filename } = buildExcelPreviewData(options);
+  const workbook = buildWorkbook(options.project, headers, rows);
+  const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  return { blob, filename };
+}
 
-  XLSX.writeFile(workbook, safeFileName);
+export function exportProjectToExcel(options: ExportExcelOptions): void {
+  const { headers, rows, filename } = buildExcelPreviewData(options);
+  const workbook = buildWorkbook(options.project, headers, rows);
+  XLSX.writeFile(workbook, filename);
 }

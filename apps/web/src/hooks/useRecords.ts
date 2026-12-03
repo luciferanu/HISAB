@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { ProjectRecord, ProjectField, RecordFilter } from '@hisab/shared';
+import { appStorage, isDemoUser } from '@/lib/storage';
 
-const STORAGE_PREFIX = 'hisab_records_';
+
 
 // Initial realistic records for Durga Puja 2026 and other demo projects
 const INITIAL_RECORDS: Record<string, ProjectRecord[]> = {
@@ -197,13 +198,12 @@ export type RecordSortField = 'date' | 'amount' | 'title';
 
 export function useRecords(projectId: string, fields: ProjectField[]) {
   const [records, setRecords] = useState<ProjectRecord[]>(() => {
-    try {
-      const stored = localStorage.getItem(`${STORAGE_PREFIX}${projectId}`);
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch {}
-    return INITIAL_RECORDS[projectId] || [];
+    const activeUser = appStorage.getActiveUser();
+    const stored = appStorage.getUserItem<ProjectRecord[]>(`records_${projectId}`, activeUser?.email);
+    if (stored && Array.isArray(stored)) {
+      return stored;
+    }
+    return isDemoUser(activeUser) ? (INITIAL_RECORDS[projectId] || []) : [];
   });
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -212,9 +212,8 @@ export function useRecords(projectId: string, fields: ProjectField[]) {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   useEffect(() => {
-    try {
-      localStorage.setItem(`${STORAGE_PREFIX}${projectId}`, JSON.stringify(records));
-    } catch {}
+    const activeUser = appStorage.getActiveUser();
+    appStorage.setUserItem(`records_${projectId}`, records, activeUser?.email);
   }, [projectId, records]);
 
   // Primary amount field for sum calculations
