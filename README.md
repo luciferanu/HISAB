@@ -57,23 +57,6 @@
   </tr>
 </table>
 
-<details>
-<summary>📁 Adding your own screenshots</summary>
-
-<br/>
-
-Save PNGs in [`docs/screenshots/`](docs/screenshots/) with these exact names and they will render automatically:
-
-| File | Capture |
-| --- | --- |
-| `landing.png` | Signed-out landing / login screen |
-| `dashboard.png` | Dashboard with recent projects and templates |
-| `project-workspace.png` | An open project with records and custom columns |
-| `excel-preview-share.png` | Preview &amp; Share Excel modal |
-
-Tip: use ~1440×900 for desktop shots, then commit and push to `main`.
-
-</details>
 
 ---
 
